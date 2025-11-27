@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Host com dois iframes</title>
+</head>
+<body>
+  <h1>Host</h1>
+  <button id="sendHi">Mandar oi para os iframes</button>
+  <button id="sendHiToA">Mandar oi para o iframe A</button>
+  <button id="sendHiToB">Mandar oi para o iframe B</button>
+  <div id="output"></div>
+
+  <div>
+    <iframe data-iframe-bus src="http://localhost:3000/iframe-a.html" width="45%" height="200"></iframe>
+    <iframe data-iframe-bus src="http://localhost:3000/iframe-b.html" width="45%" height="200"></iframe>
+  </div>
+
+  <script type="module">
+    import { IframeBus } from './iframe-bus.js';
+
+    const pubsub = new IframeBus('host', { debug: true });
+
+    const p = (text) => {
+      const p = document.createElement('p');
+      p.textContent = text;
+      return p;
+    }
+
+    // once no host (receber evento dos filhos apenas 1 vez)
+    pubsub.once('from:iframe', (data, meta) => {
+      document.getElementById('output').appendChild(p(`[Host] Recebido de ${meta.sourceId} vez de um iframe: ${data.text}`));
+    });
+
+    // Exemplo de reply: host responde a um pedido
+    pubsub.reply('get:hostTime', () => {
+      return { time: new Date().toISOString() };
+    });
+
+    document.getElementById('sendHi').onclick = () => {
+      pubsub.publish('from:host', { text: 'Mensagem do host para os iframes' });
+    }
+
+    document.getElementById('sendHiToA').onclick = () => {
+      pubsub.publish('from:host-to-a', { text: 'Mensagem do host para o iframe A' });
+    }
+
+    document.getElementById('sendHiToB').onclick = () => {
+      pubsub.publish('from:host-to-b', { text: 'Mensagem do host para o iframe B' });
+    }
+  </script>
+</body>
+</html>

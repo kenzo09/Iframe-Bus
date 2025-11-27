@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Iframe A</title>
+</head>
+<body>
+  <h2>Iframe A</h2>
+  <button id="sendToHost">Emitir para host</button>
+  <button id="sendToB">Emitir para iframe B (via host)</button>
+  <button id="getHostTime">Requisitar hora do host</button>
+  <button id="getBStatus">Requisitar status do B</button>
+  <div id="output"></div>
+
+  <script type="module">
+    import { IframeBus } from './iframe-bus.js';
+
+    const bus = new IframeBus('iframe-a', { debug: true });
+
+    const p = (text) => {
+      const p = document.createElement('p');
+      p.textContent = text;
+      return p;
+    }
+
+    // Recebe mensagem do host
+    bus.subscribe('from:host', (data) => {
+      document.getElementById('output').appendChild(p(`[Iframe A] Host disse: ${data.text}`));
+    });
+
+    bus.subscribe('from:host-to-a', (data) => {
+      document.getElementById('output').appendChild(p(`[Iframe A] Host disse para A: ${data.text}`));
+    });
+
+    // Recebe mensagem de irmão
+    bus.subscribe('from:iframe-b', (data) => {
+      document.getElementById('output').appendChild(p(`[Iframe A] B disse: ${data.text}`));
+    });
+
+    // Envia para host
+    document.getElementById('sendToHost').onclick = () => {
+      bus.publish('from:iframe', { text: 'Olá host!' });
+    };
+
+    // Envia para B via tópico comum
+    document.getElementById('sendToB').onclick = () => {
+      bus.publish('from:iframe-a', { text: 'Oi B, aqui é o A!' });
+    };
+
+    // Requisição de hora do host (reply)
+    document.getElementById('getHostTime').onclick = async () => {
+      const res = await bus.request('get:hostTime', {});
+      document.getElementById('output').appendChild(p(`[Iframe A] Hora do host: ${res.time}`));
+    };
+
+    document.getElementById('getBStatus').onclick = async () => {
+      const res = await bus.request('get:iframeBStatus', {});
+      document.getElementById('output').appendChild(p(`[Iframe A] Status do B: ${res.status}`));
+    };
+  </script>
+</body>
+</html>
